@@ -7,6 +7,7 @@
 - Commit: `80ca777e37a2b176770726a02e07a6fb79ef0b39`
 - License: MIT, retained in the downloaded upstream source.
 - Integration: `third_party/lvgl` is a Git submodule pinned by Git tree SHA. Upstream files retain their own headers and license.
+- Local modifications: [build adapter](cmake/prepare_lvgl.py) changes style growth, empty style queries and allocation failure reporting in build copies only. The pinned source checkout stays intact.
 - Fonts/widgets: only the LVGL built-in default font and widgets are used.
 
 ## SDL2

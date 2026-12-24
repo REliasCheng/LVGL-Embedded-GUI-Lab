@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Defined by the build-local LVGL adapter. Single GUI thread only. */
+extern uint32_t dashboard_lvgl_failures(void);
+
 static lv_obj_t *make_label(lv_obj_t *parent, const char *text, int x, int y)
 {
     lv_obj_t *label = lv_label_create(parent);
@@ -26,7 +29,7 @@ static lv_obj_t *make_button(lv_obj_t *parent, const char *text, int x, int y,
     if(*caption == NULL) return NULL;
     lv_label_set_text(*caption, text);
     lv_obj_center(*caption);
-    lv_obj_add_event_cb(button, cb, LV_EVENT_CLICKED, ui);
+    if(lv_obj_add_event_cb(button, cb, LV_EVENT_CLICKED, ui) == NULL) return NULL;
     return button;
 }
 
@@ -81,6 +84,7 @@ bool dashboard_ui_create(dashboard_ui_t *ui, dashboard_model_t *model, lv_displa
     lv_obj_t *caption;
     lv_obj_t *previous_screen;
     if(ui == NULL || model == NULL || display == NULL) return false;
+    const uint32_t failures = dashboard_lvgl_failures();
     previous_screen = lv_display_get_screen_active(display);
     memset(ui, 0, sizeof(*ui));
     ui->model = model;
@@ -121,9 +125,9 @@ bool dashboard_ui_create(dashboard_ui_t *ui, dashboard_model_t *model, lv_displa
     ui->diag_text = make_label(ui->diag_screen, "", 12, 45);
     if(ui->diag_text == NULL) goto fail;
     ui->back_button = make_button(ui->diag_screen, "Back to dashboard", 12, 244, 216, on_back, ui, &caption);
-    if(ui->back_button == NULL) goto fail;
+    if(ui->back_button == NULL || dashboard_lvgl_failures() != failures) goto fail;
     lv_screen_load(ui->main_screen);
-    if(dashboard_ui_refresh(ui)) return true;
+    if(dashboard_ui_refresh(ui) && dashboard_lvgl_failures() == failures) return true;
 fail:
     if(previous_screen != NULL && lv_obj_is_valid(previous_screen)) lv_screen_load(previous_screen);
     dashboard_ui_destroy(ui);

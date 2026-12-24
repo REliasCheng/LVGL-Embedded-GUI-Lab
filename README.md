@@ -6,7 +6,7 @@ A real LVGL v9.6.0 host dashboard with a 240 × 280 logical display, a portable 
 
 ## Build and run
 
-Prerequisites: CMake 3.20+, C/C++ compiler, and Ninja or another CMake generator. For the interactive window, install SDL2 development files and `pkg-config` (Ubuntu: `libsdl2-dev pkg-config`). Clone with submodules or run `git submodule update --init --recursive`. The submodule pins the [official LVGL commit](https://github.com/lvgl/lvgl/commit/80ca777e37a2b176770726a02e07a6fb79ef0b39). See [third-party notices](THIRD_PARTY_NOTICES.md).
+Prerequisites: CMake 3.20+, Python 3.8+, C/C++ compiler, and Ninja or another CMake generator. For the interactive window, install SDL2 development files and `pkg-config` (Ubuntu: `libsdl2-dev pkg-config`). Clone with submodules or run `git submodule update --init --recursive`. The submodule pins the [official LVGL commit](https://github.com/lvgl/lvgl/commit/80ca777e37a2b176770726a02e07a6fb79ef0b39). See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ```sh
 cmake -S . -B build -G Ninja -DDASHBOARD_ENABLE_SDL=ON
@@ -41,3 +41,11 @@ The dashboard shows ADC value, LOW/HIGH/UNKNOWN, RUNNING/PAUSED/FAULT, sequence,
 GitHub Actions builds GCC and Clang with SDL2, runs all tests plus an SDL window smoke under Xvfb, and separately runs ASan/UBSan over the model and real LVGL headless integration. The historic v8.3.11 porting notes in `docs/` describe a future GD32F407VE / ST7789 / CST816T / FreeRTOS target; they are not a v9 implementation or target validation. The replacement points are the SDL display, pointer and main loop. Target work still needs real display/touch adapters, buffer and DMA lifetime analysis, a GUI task ownership rule, toolchain build and board verification. No board, HEX, touch or FreeRTOS target result is claimed.
 
 The repository's original documentation and SVGs remain. No course UI, SquareLine output, unknown-rights bitmap font, vendor source or third-party image is included in the dashboard. See [provenance and scope](docs/provenance-and-scope.md), [development environment](docs/development-environment.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Failure during dashboard creation
+
+Run `ctest --test-dir build -V -R allocator_failure` on Linux or MinGW with a GNU-compatible linker. The test counts real allocation calls on a successful creation (minimum 311), then starts one process per call. Only that call fails. Each case must reject creation, release both screens, preserve the original active screen, tolerate repeated destruction and create a fresh dashboard successfully. A lost injection or a smaller baseline fails the test.
+
+The [build adapter](cmake/prepare_lvgl.py) checks normalized SHA-256 digests before making three changes in the build tree. Style growth keeps the old pointer and count on failure. Empty style queries return before pointer arithmetic. A single-thread counter exposes failures in void widget APIs to the creation boundary. A changed upstream preimage requires review. Use a fresh build directory when changing LVGL revisions.
+
+The regular jobs use the built-in heap. The sanitizer job uses libc so ASan can see individual allocations. This experiment covers one transient allocation failure during creation. It does not establish recovery under sustained exhaustion, failures while rendering, or hardware behavior.
